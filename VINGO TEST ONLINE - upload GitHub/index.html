@@ -214,8 +214,8 @@ const API_TOKEN = "vingo-2026"; // phải trùng với API_TOKEN trong Code.gs
 const WRITTEN_MINUTES = 50;  // thời gian phần Listening → Writing
 const SPEAK_MINUTES = 10;    // thời gian phần Speaking (tổng bài = 60 phút)
 const MAX_PLAYS = 2;         // số lần nghe mỗi audio
-const T1_MAX_SEC = 15;       // giới hạn ghi âm mỗi mục đọc (Speaking task 1)
-const T2_MAX_SEC = 40;       // giới hạn ghi âm mỗi câu trả lời (Speaking task 2)
+const T1_MAX_SEC = 10;       // giới hạn ghi âm mỗi mục đọc (Speaking task 1)
+const T2_MAX_SEC = 30;       // giới hạn ghi âm mỗi câu trả lời (Speaking task 2)
 const AUDIO_FILES = { l1:"audio/listening1.mp3", l2:"audio/listening2.mp3", l3:"audio/listening3.mp3" };
 const STORE_KEY = "vingo_placement_v1";
 const DEMO = !API_URL;
@@ -310,26 +310,46 @@ const TEST = {
   },
   writing: { prompt:"Write a paragraph (about 150 words) to describe your favorite place in a town/city." },
   speaking: {
-    t1: [ "Challenge","Composer","Thanks for letting me know.",
-          "Every morning he gets up early, brushes his teeth, washes his face, and eats breakfast.",
-          "It was very warm all week last spring.",
-          "Her thirty-third birthday is on the third Thursday of this month.",
-          "Would you take our picture?","I might not start to cook soon.",
-          "He makes a ton of money every month.","Don’t keep the TV near me." ],
-    intro: [ "What do you do?","Where are you from?","What’s your school or major?",
-             ["What do you often do in the morning?","What do you often do in the evening?"],
-             ["What do you eat for breakfast?","What do you eat for dinner?"] ],
-    topics: {
-      "Types of Transport":["How do you go to school or work?","If you have a trip to Phu Quoc, which type of transport would you use? Why?"],
-      "Birthday Party":["Is it important to celebrate birthdays?","What is the party that you remember most?"],
-      "Weekend Activities":["Where do you often go on weekends?","What did you do last weekend? What was it like?"],
-      "The Internet":["How long do you surf the Internet every day?","What do you do on the Internet?","What’s your favorite website?"],
-      "TVs and Mobiles":["What is your favorite channel?","Do you watch TV before going to school?","Do you think you watch too much TV?"],
-      "Holiday Activities":["Where do you often go on holiday?","What do you often do there?"],
-      "Natural Places":["Can you name some mountains, islands or lakes in Vietnam?","What natural places do Vietnamese people often visit?","Do you like going to natural places?"],
-      "Animals":["What animals do you like? Why?","Are you scared of snakes, lions or tigers?"],
-      "Life in the City and Countryside":["Do you like living in the city or the countryside? Why?","Do you think there are more job opportunities in the countryside?"]
-    }
+    // Task 1: 10 vị trí × 2 phiên bản song song (cùng điểm phát âm). Mỗi bài lấy ngẫu nhiên 1 phiên bản/vị trí.
+    t1: [
+      ["Challenge", "Kitchen"],
+      ["Composer", "Computer"],
+      ["Thanks for letting me know.", "Thank you for helping me."],
+      ["Every morning he gets up early, brushes his teeth, washes his face, and eats breakfast.", "Every evening she cooks dinner, watches TV, washes the dishes, and goes to bed."],
+      ["It was very warm all week last spring.", "We visited the village very often last winter."],
+      ["Her thirty-third birthday is on the third Thursday of this month.", "My father’s thirtieth birthday is on Thursday the thirteenth."],
+      ["Would you take our picture?", "Could you open it for me?"],
+      ["I might not start to cook soon.", "I just want to look at the blue book."],
+      ["He makes a ton of money every month.", "Some of us come to the club on Sunday."],
+      ["Don’t keep the TV near me.", "Please don’t leave the key here."]
+    ],
+    // Task 2: 3 Dễ → 3 Trung bình (3 chủ đề khác nhau) → 1 Khó. Bỏ qua được đổi 1 lần sang câu cùng mức.
+    easy: [ "What is your name?", "How old are you?", "Where are you from?", "Where do you live now?",
+            "Do you work or are you a student?", "Who do you live with?", "What is your favourite food?", "What is your favourite colour?" ],
+    medium: [
+      { topic:"Daily Routine", q:"What do you often do in the morning?" },
+      { topic:"Daily Routine", q:"What do you usually eat for breakfast?" },
+      { topic:"Types of Transport", q:"How do you go to school or work?" },
+      { topic:"Weekend Activities", q:"Where do you often go on weekends?" },
+      { topic:"Weekend Activities", q:"What did you do last weekend?" },
+      { topic:"The Internet", q:"How long do you use the Internet every day?" },
+      { topic:"The Internet", q:"What do you often do on the Internet?" },
+      { topic:"TVs and Mobiles", q:"What is your favourite TV programme? Why?" },
+      { topic:"Holiday Activities", q:"Where do you often go on holiday?" },
+      { topic:"Animals", q:"What animals do you like? Why?" },
+      { topic:"Natural Places", q:"Do you like going to the beach or the mountains? Why?" },
+      { topic:"Birthday Party", q:"How do you often celebrate your birthday?" }
+    ],
+    hard: [
+      { topic:"Types of Transport", q:"If you have a trip to Phu Quoc, which type of transport would you use? Why?" },
+      { topic:"Birthday Party", q:"What is the party that you remember most? Tell me about it." },
+      { topic:"Life in the City and Countryside", q:"Do you prefer living in the city or the countryside? Why?" },
+      { topic:"Life in the City and Countryside", q:"Do you think there are more job opportunities in the city or in the countryside? Why?" },
+      { topic:"TVs and Mobiles", q:"Do you think young people spend too much time on their phones? Why?" },
+      { topic:"Natural Places", q:"Which natural place in Vietnam would you recommend to a foreign friend? Why?" },
+      { topic:"The Internet", q:"What are the good and bad points of the Internet?" },
+      { topic:"Holiday Activities", q:"Tell me about the best holiday you have ever had." }
+    ]
   }
 };
 
@@ -348,7 +368,7 @@ const WORRIES = ["Mất gốc, không biết bắt đầu từ đâu","Nghe khô
    ====================================================================== */
 let S = load() || null;
 function blank(){ return { sid:"", phase:"welcome", info:{}, answers:{}, plays:{l1:0,l2:0,l3:0},
-  startedAt:0, writtenAt:0, tab:"listening", sp:{ task:1, idx:0, done:{} , t2:[] }, pending:{} }; }
+  startedAt:0, writtenAt:0, tab:"listening", sp:{ task:1, idx:0, done:{}, skip:{}, t1:[], t2:[] }, pending:{} }; }
 function load(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){ return null; } }
 function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){} }
 function clearAll(){ localStorage.removeItem(STORE_KEY); S = blank(); }
@@ -453,7 +473,7 @@ function renderForm(){
         <input id="f_worry_txt" type="text" value="${esc(i.worryText||"")}" placeholder="Chia sẻ thêm nếu có" style="margin-top:8px"><div class="err" id="e_worries"></div></div>
       <div class="field"><label class="lb">Tư vấn viên phụ trách <span class="req">*</span></label><input id="f_sale" type="text" value="${esc(i.sale||"")}" placeholder="Tên tư vấn viên"><div class="err" id="e_sale"></div></div>
       <div class="field"><label class="lb">Cơ sở</label><input id="f_campus" type="text" value="${esc(i.campus||"Chùa Bộc")}"></div>
-      <div class="field full"><label class="consent"><input type="checkbox" id="f_consent" ${i.consent?"checked":""}> <span>Tôi đồng ý để Vingo English lưu trữ thông tin, bài làm và bản ghi âm của tôi nhằm chấm điểm, tư vấn lộ trình học và gửi kết quả. Bài làm có sử dụng công cụ chấm tự động để hỗ trợ đánh giá.</span></label><div class="err" id="e_consent"></div></div>
+      <div class="field full"><label class="consent"><input type="checkbox" id="f_consent" ${i.consent?"checked":""}> <span>Tôi đồng ý để Vingo English lưu trữ thông tin, bài làm và bản ghi âm của tôi nhằm chấm điểm, tư vấn lộ trình học và gửi kết quả.</span></label><div class="err" id="e_consent"></div></div>
     </div>
     <div class="row" style="margin-top:22px">
       <button class="btn btn-ghost" onclick="go('welcome')">← Quay lại</button><div class="spacer"></div>
@@ -803,22 +823,30 @@ async function submitWritten(auto){
   try{ await api("written", { sid:S.sid, answers:S.answers, writing:S.answers.writing||"", durationMin, auto:!!auto, plays:S.plays }, 5); }
   catch(e){ submittingWritten=false; S.phase="written"; save(); modal(`<h3>Chưa lưu được bài</h3><p>Mất kết nối tới máy chủ. Bài làm vẫn được giữ trên máy này.</p><div class="row end"><button class="btn btn-primary" onclick="closeModal();submitWritten(${!!auto})">Thử lại</button></div>`); return; }
   S.writtenAt = Date.now(); S.phase="speakIntro";
-  S.sp = { task:1, idx:0, done:{}, t2: buildT2() };
+  S.sp = { task:1, idx:0, done:{}, skip:{}, t1: buildT1(), t2: buildT2() };
   save(); submittingWritten=false; render();
 }
 
 /* ======================================================================
    7. SPEAKING
    ====================================================================== */
+const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+function buildT1(){ return TEST.speaking.t1.map(p => p[Math.random()<0.5?0:1]); }
 function buildT2(){
-  const pick = x => Array.isArray(x) ? x[Math.floor(Math.random()*x.length)] : x;
-  const intro = TEST.speaking.intro.map(pick);
-  const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
-  const qs = [ ...shuffle(intro).slice(0,3).map(q=>({topic:"Introduce yourself & Habits", q})) ];
-  shuffle(Object.keys(TEST.speaking.topics)).slice(0,2).forEach(t=>{
-    TEST.speaking.topics[t].slice(0,2).forEach(q=>qs.push({topic:t,q}));
-  });
+  const B = TEST.speaking, qs = [];
+  shuffle(B.easy).slice(0,3).forEach(q=>qs.push({ level:"easy", topic:"Introduce yourself", q }));
+  const used = [];
+  shuffle(B.medium).forEach(m=>{ if (qs.length<6 && used.indexOf(m.topic)<0){ used.push(m.topic); qs.push({ level:"medium", topic:m.topic, q:m.q }); } });
+  const h = shuffle(B.hard)[0]; qs.push({ level:"hard", topic:h.topic, q:h.q });
   return qs;
+}
+/* Đổi sang câu cùng mức chưa xuất hiện (Task 2, mỗi câu được đổi 1 lần) */
+function altT2(item){
+  const B = TEST.speaking, shown = S.sp.t2.map(x=>x.q).concat(S.sp.t2.map(x=>x.prevQ).filter(Boolean));
+  if (item.level==="easy"){ const q = shuffle(B.easy).filter(x=>shown.indexOf(x)<0)[0]; return q ? { topic:"Introduce yourself", q } : null; }
+  const pool = shuffle(item.level==="hard" ? B.hard : B.medium).filter(x=>shown.indexOf(x.q)<0);
+  const otherTopics = S.sp.t2.filter(x=>x!==item && x.level===item.level).map(x=>x.topic);
+  return pool.filter(x=>otherTopics.indexOf(x.topic)<0)[0] || pool[0] || null;
 }
 function renderSpeakIntro(){
   $("#app").innerHTML = `
@@ -827,8 +855,8 @@ function renderSpeakIntro(){
     <h2 style="margin-top:12px">Phần thi Nói</h2>
     <p class="lead">Phần thi viết của bạn đã được lưu. Tiếp theo là <b>${SPEAK_MINUTES} phút Speaking</b> gồm 2 task, và bạn sẽ ghi âm trực tiếp trên máy. Đồng hồ ${SPEAK_MINUTES} phút bắt đầu chạy khi bạn bấm "Bắt đầu Speaking".</p>
     <div class="check-grid">
-      <div class="check"><h3>Task 1 · Đọc to (10 điểm)</h3><p class="muted" style="margin:0">Bạn lần lượt đọc to 10 từ và câu hiện trên màn hình. Với mỗi mục, bạn bấm nút ghi âm, đọc thật rõ ràng rồi bấm dừng (tối đa ${T1_MAX_SEC} giây).</p></div>
-      <div class="check"><h3>Task 2 · Trả lời câu hỏi (10 điểm)</h3><p class="muted" style="margin:0">Bạn sẽ nghe ${S.sp.t2.length} câu hỏi về bản thân và 2 chủ đề ngẫu nhiên. Bạn hãy cố gắng trả lời thành câu hoàn chỉnh, thêm lý do hoặc ví dụ nếu có thể (tối đa ${T2_MAX_SEC} giây mỗi câu).</p></div>
+      <div class="check"><h3>Task 1 · Đọc to (10 điểm)</h3><p class="muted" style="margin:0">Bạn lần lượt đọc to 10 từ và câu hiện trên màn hình. Với mỗi mục, bạn bấm nút ghi âm, đọc thật rõ ràng rồi bấm dừng (tối đa ${T1_MAX_SEC} giây). Nếu chưa biết cách đọc, bạn có thể bấm <b>Bỏ qua</b> để chuyển sang mục tiếp theo, mục đó sẽ không được tính điểm.</p></div>
+      <div class="check"><h3>Task 2 · Trả lời câu hỏi (10 điểm)</h3><p class="muted" style="margin:0">Bạn sẽ nghe ${S.sp.t2.length} câu hỏi, đi từ dễ đến khó. Bạn hãy cố gắng trả lời thành câu hoàn chỉnh, thêm lý do hoặc ví dụ nếu có thể (tối đa ${T2_MAX_SEC} giây mỗi câu). Nếu chưa hiểu câu hỏi, bạn có thể bấm <b>Bỏ qua</b> để đổi sang một câu khác cùng mức độ (mỗi câu được đổi 1 lần).</p></div>
     </div>
     <p class="muted" style="margin-top:16px">Để bản ghi rõ nhất, bạn nên ngồi gần micro và nói to, rõ ràng. Lưu ý rằng mỗi mục chỉ được ghi âm <b>1 lần</b>.</p>
     <div class="row end" style="margin-top:16px"><button class="btn btn-primary btn-lg" onclick="beginSpeaking()">Bắt đầu Speaking →</button></div>
@@ -849,7 +877,8 @@ function speakTimeUp(){
 let REC = null, recTimer = null, qPlays = 0, stopping = false, CUR_KEY = "";
 function renderSpeaking(){
   const sp=S.sp, isT1 = sp.task===1;
-  const list = isT1 ? TEST.speaking.t1 : sp.t2;
+  if (!sp.t1 || !sp.t1.length) sp.t1 = buildT1(); if (!sp.skip) sp.skip = {};
+  const list = isT1 ? sp.t1 : sp.t2;
   const total = list.length, i = sp.idx;
   const item = list[i];
   const key = (isT1?"t1_":"t2_") + String(i+1).padStart(2,"0");
@@ -870,6 +899,7 @@ function renderSpeaking(){
       </button>
       <div class="meter" style="max-width:280px;margin:16px auto 0"><i class="lv"></i></div>
       <div class="rec-info" id="recInfo">Bấm nút để bắt đầu ${isT1?"đọc":"trả lời"}</div>
+      <button class="btn btn-ghost" id="skipBtn" onclick="skipItem('${key}')" style="margin-top:14px">${isT1 || item.swapped ? "Bỏ qua" : "Bỏ qua (đổi câu khác)"}</button>
     </div>
   </div>`;
   if (!isT1) setTimeout(playQ, 500);
@@ -884,7 +914,7 @@ async function playQ(){
 async function toggleRec(key){
   const btn=$("#recBtn"), info=$("#recInfo");
   if (!REC){
-    speechSynthesis.cancel(); const bq=$("#btnQ"); if (bq) bq.disabled=true;
+    speechSynthesis.cancel(); const bq=$("#btnQ"); if (bq) bq.disabled=true; const bs=$("#skipBtn"); if (bs) bs.disabled=true;
     REC = startRecording(); const t0=Date.now(), max = S.sp.task===1?T1_MAX_SEC:T2_MAX_SEC;
     btn.classList.remove("idle"); btn.classList.add("pulse");
     btn.innerHTML = `<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
@@ -899,14 +929,29 @@ async function toggleRec(key){
   const b64 = await blobToB64(r.blob);
   const meta = { sec:Math.round(r.sec*10)/10, silent: r.peak<0.02 };
   const isT1 = S.sp.task===1;
-  const prompt = isT1 ? TEST.speaking.t1[S.sp.idx] : S.sp.t2[S.sp.idx].q;
+  const prompt = isT1 ? S.sp.t1[S.sp.idx] : S.sp.t2[S.sp.idx].q;
   try{ await api("audio", { sid:S.sid, key, b64, prompt, meta }, 4); S.sp.done[key]=1; }
   catch(e){ S.pending[key] = { b64, prompt, meta }; S.sp.done[key]=2; toast("Mạng chập chờn – bản ghi được giữ lại và gửi lại khi nộp bài."); }
   save(); stopping = false;
   nextSpeak();
 }
+function skipItem(key){
+  if (REC || stopping) return;
+  const sp=S.sp;
+  if (sp.task===2){
+    const item = sp.t2[sp.idx];
+    if (!item.swapped){
+      const alt = altT2(item);
+      if (alt){ speechSynthesis.cancel(); item.prevQ=item.q; item.q=alt.q; item.topic=alt.topic; item.swapped=true; save(); toast("Đã đổi sang một câu hỏi khác cùng mức độ."); return renderSpeaking(); }
+    }
+    item.skipped = true;
+  }
+  speechSynthesis.cancel();
+  sp.skip[key] = 1; save();
+  nextSpeak();
+}
 function nextSpeak(){
-  const sp=S.sp, len = sp.task===1 ? TEST.speaking.t1.length : sp.t2.length;
+  const sp=S.sp, len = sp.task===1 ? sp.t1.length : sp.t2.length;
   if (S.spTimeUp){ clearInterval(timerInt); S.phase="finishing"; save(); return render(); }
   if (sp.idx < len-1){ sp.idx++; save(); return renderSpeaking(); }
   if (sp.task===1){ sp.task=2; sp.idx=0; save();
@@ -919,7 +964,8 @@ async function renderFinishing(){
   $("#app").innerHTML = `<div class="card narrow" style="text-align:center"><div class="spinner"></div><h2 style="margin-top:16px">Đang nộp bài…</h2><p class="muted">Vui lòng không đóng trang.</p></div>`;
   try{
     for (const k of Object.keys(S.pending||{})){ const p=S.pending[k]; await api("audio",{ sid:S.sid, key:k, b64:p.b64, prompt:p.prompt, meta:p.meta },4); delete S.pending[k]; save(); }
-    const r = await api("finish", { sid:S.sid, t2:S.sp.t2, done:S.sp.done }, 5);
+    const t1 = (S.sp.t1||[]).map((p,i)=>({ p, skipped: !!(S.sp.skip||{})["t1_"+String(i+1).padStart(2,"0")] }));
+    const r = await api("finish", { sid:S.sid, t1, t2:S.sp.t2, done:S.sp.done }, 5);
     S.mode = r.mode || "LIVE"; S.phase="done"; save(); render();
   }catch(e){
     $("#app").innerHTML = `<div class="card narrow" style="text-align:center"><h2>Chưa nộp được bài</h2><p>Kết nối mạng đang có vấn đề. Bài làm vẫn được lưu trên máy này.</p><button class="btn btn-primary" onclick="render()">Thử nộp lại</button></div>`;
