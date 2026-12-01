@@ -874,7 +874,7 @@ function speakTimeUp(){
   if (REC && !stopping) return toggleRec(CUR_KEY);   // đang ghi âm → dừng, lưu bản ghi rồi nộp
   if (!stopping){ S.phase="finishing"; save(); render(); }
 }
-let REC = null, recTimer = null, qPlays = 0, stopping = false, CUR_KEY = "";
+let REC = null, recTimer = null, qPlays = 0, stopping = false, CUR_KEY = "", qTimer = null;
 function renderSpeaking(){
   const sp=S.sp, isT1 = sp.task===1;
   if (!sp.t1 || !sp.t1.length) sp.t1 = buildT1(); if (!sp.skip) sp.skip = {};
@@ -902,7 +902,7 @@ function renderSpeaking(){
       <button class="btn btn-ghost" id="skipBtn" onclick="skipItem('${key}')" style="margin-top:14px">${isT1 || item.swapped ? "Bỏ qua" : "Bỏ qua (đổi câu khác)"}</button>
     </div>
   </div>`;
-  if (!isT1) setTimeout(playQ, 500);
+  clearTimeout(qTimer); if (!isT1) qTimer = setTimeout(playQ, 500);
 }
 async function playQ(){
   if (qPlays>=2 || REC) return;
